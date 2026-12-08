@@ -39,6 +39,7 @@ body.transparent #stage{background:transparent}
 .l{width:56px;height:74px;margin:0 5px;font-size:56px;font-weight:900;text-align:center;line-height:70px;border-bottom:7px solid #8ea2ff;color:#fff}
 .l.rev{color:#ffd23f}.win .l{color:#5df08a;border-color:#5df08a}
 .sym{width:30px;font-size:56px;font-weight:900;text-align:center;line-height:70px}
+.long .l{width:40px;height:60px;font-size:44px;line-height:56px;margin:0 3px}.long .sym{width:20px;font-size:44px}.long .wd{margin:0 12px}
 #feed{top:1240px;left:40px;width:490px}
 .fi{display:flex;align-items:center;gap:12px;background:#ffffff14;border-radius:18px;padding:10px 16px;margin-bottom:10px;font-size:32px;font-weight:800;animation:pop .35s ease}
 .fi .n{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.fi .p{color:#5df08a}
@@ -189,7 +190,7 @@ function setProgress(p){
 }
 function letterIdx(){ return [...cur.w].map((c,i)=>/[\p{L}0-9]/u.test(c)?i:-1).filter(i=>i>=0); }
 function renderWord(win){
-  const box=$('word'); box.classList.toggle('win',!!win);
+  const box=$('word'); box.classList.toggle('win',!!win); box.classList.toggle('long',letterIdx().length>10);
   box.innerHTML = cur.w.split(' ').map((wd,wi,arr)=>{
     let off = arr.slice(0,wi).join(' ').length + (wi?1:0);
     return `<div class="wd">${[...wd].map((c,k)=>{
