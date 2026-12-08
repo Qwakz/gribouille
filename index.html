@@ -59,17 +59,22 @@ body.transparent #stage{background:transparent}
 #lk{top:198px;right:40px;width:395px;height:52px;border-radius:26px;background:#ffffff1f;overflow:hidden}
 #lfill{height:100%;width:0;background:linear-gradient(90deg,#ff4d6d,#ff8fab);transition:width .5s}
 #gtxt,#ltxt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;text-shadow:0 2px 4px #0009}
+#rain,#bn{display:none;color:#fff;font-size:28px;font-weight:900;padding:4px 14px;border-radius:14px;white-space:nowrap}#rain{background:#1e88e5}#bn{background:#f9a825;color:#1b1b1b}
 #x2{display:none;background:#ff2d75;color:#fff;font-size:28px;font-weight:900;padding:4px 14px;border-radius:14px;white-space:nowrap}
 #don{top:1475px;right:40px;width:470px;background:#2a0f2f;border:3px solid #ff2d75;border-radius:26px;padding:14px 18px;box-sizing:border-box}
 #don .h{font-size:26px;font-weight:900;color:#ff8fb8;letter-spacing:2px;margin-bottom:6px}
 #don .p{color:#ffb340}
 #gift{top:330px;left:40px;width:1000px;height:620px;border-radius:36px;background:radial-gradient(circle at 50% 40%,#ff2d75ee,#2a0f2fee 70%);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;z-index:5}
+#conf{inset:0;pointer-events:none;z-index:7}
+#lb{top:520px;left:90px;width:900px;padding:30px;box-sizing:border-box;border-radius:36px;background:#ff2d75f2;text-align:center;z-index:8;display:none;box-shadow:0 20px 60px #0009}
+#lb.on{display:block;animation:gpop .45s cubic-bezier(.2,1.6,.4,1)}
+#lb .a{font-size:72px;font-weight:900}#lb .b{font-size:40px;font-weight:800;margin-top:10px}
 #gift.on{display:flex;animation:gpop .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes gpop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
-#gift .gi{width:170px;height:170px;object-fit:contain;font-size:140px;line-height:170px}
+#gift .gi{width:130px;height:130px;object-fit:contain;font-size:110px;line-height:130px}
 #gift .av{width:110px;height:110px;font-size:56px}
 #gift .gn{font-size:60px;font-weight:900;max-width:760px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#gift .gs{font-size:40px;font-weight:800;color:#ffe0ec}
+#gift .gs{font-size:36px;font-weight:800;color:#ffe0ec}
 #gift .gp{font-size:64px;font-weight:900;color:#ffd23f}
 </style>
 </head>
@@ -78,7 +83,7 @@ body.transparent #stage{background:transparent}
   <div id="st" class="abs">● connexion…</div>
   <div id="goal" class="abs"><div id="gfill"></div><div id="gtxt"></div></div>
   <div id="lk" class="abs"><div id="lfill"></div><div id="ltxt"></div></div>
-  <div id="hdr" class="abs"><div class="t">✏️ GRIBOUILLE</div><div id="segs"></div><div id="x2">🔥 POINTS x2</div><div id="cnt">1/8</div></div>
+  <div id="hdr" class="abs"><div class="t">✏️ GRIBOUILLE</div><div id="segs"></div><div id="rain"></div><div id="bn">⭐ BONUS x2</div><div id="x2">🔥 POINTS x2</div><div id="cnt">1/8</div></div>
   <div id="card" class="abs">
     <svg id="art" viewBox="-20 -20 440 440"></svg>
     <div id="banner" class="abs"><div class="a"></div><div class="s"></div></div>
@@ -90,7 +95,9 @@ body.transparent #stage{background:transparent}
   <div id="top" class="abs"></div>
   <div id="don" class="abs"></div>
   <div id="gift" class="abs"></div>
-  <div id="tip" class="abs">💬 Écris ta réponse dans le chat<br>🎁 Cadeau = 1 lettre + points bonus<br>❤️ Likes = lettres offertes</div>
+  <canvas id="conf" class="abs" width="1080" height="1920"></canvas>
+  <div id="lb" class="abs"></div>
+  <div id="tip" class="abs">💬 Écris ta réponse dans le chat<br>🎁 Cadeau = points + 🚀 x2<br>❤️ Likes = bonus surprise</div>
   <div id="toast" class="abs"></div>
   <div id="dchat" class="abs"></div>
   <input id="tin" class="abs" placeholder="Mode démo : tape une réponse ici + Entrée" autocomplete="off">
@@ -183,7 +190,7 @@ function avatar(p){ return p.pic ? `<img class="av" src="${esc(p.pic)}" onerror=
 const players = new Map();
 let state='idle', cur=null, rStart=0, rEnd=0, phaseEnd=0, roundNo=0, gameNo=1, finders=[], revealed=new Set(), hintStage=0, bag=[], parts=[], total=0, prog=0;
 let demo=false, everConnected=false, toastT=0;
-let donors=new Map(), goalCount=0, doubleNext=false, doubleNow=false, giftQ=[], giftBusy=false, likeCount=0;
+let donors=new Map(), goalCount=0, doubleNext=false, doubleNow=false, giftQ=[], giftBusy=false, likeCount=0, likeMiles=0, rainUntil=0, pendingRain=false, bonusNext=false, bonusNow=false, lbT=0, confP=[], confOn=false;
 
 function fit(){ const s=Math.min(innerWidth/1080, innerHeight/1920); $('stage').style.transform=`scale(${s})`; }
 addEventListener('resize', fit); fit();
@@ -209,7 +216,7 @@ function setProgress(p){
   for(const o of parts){
     const loc=Math.max(0,Math.min(1,(sp-o.start)/o.L));
     o.el.style.strokeDashoffset=o.L*(1-loc);
-    o.el.style.fillOpacity=fp;
+    o.el.style.fillOpacity=(bonusNow&&state==='draw')?0:fp;
   }
 }
 function letterIdx(){ return [...cur.w].map((c,i)=>/[\p{L}0-9]/u.test(c)?i:-1).filter(i=>i>=0); }
@@ -238,20 +245,20 @@ function renderSegs(){
 function renderTop(){
   const list=[...players.values()].filter(p=>p.score>0).sort((a,b)=>b.score-a.score).slice(0,5);
   $('top').innerHTML=`<div class="h"><span>TOP 5</span><span>PARTIE ${gameNo}</span></div>`+
-    (list.length? list.map((p,i)=>`<div class="tr"><span class="k">${i+1}</span>${avatar(p)}<span class="n">${esc(p.name)}</span><span class="p">${p.score} pts</span></div>`).join('')
+    (list.length? list.map((p,i)=>`<div class="tr"><span class="k">${i+1}</span>${avatar(p)}<span class="n">${esc(p.name)}</span>${p.mult>1?'<span style="color:#7df9ff">🚀x'+p.mult+'</span>':''}<span class="p">${p.score} pts</span></div>`).join('')
      : `<div class="tr" style="color:#8ea2ff;font-size:26px">Sois le premier à marquer !</div>`);
 }
-function addFeed(p,rank,pts){
+function addFeed(p,rank,pts,pm,rain){
   const medal=['🥇','🥈','🥉'][rank]||'✅';
   const el=document.createElement('div'); el.className='fi';
-  el.innerHTML=`<span>${medal}</span>${avatar(p)}<span class="n">${esc(p.name)}</span><span class="p">+${pts}</span>`;
+  el.innerHTML=`<span>${medal}</span>${avatar(p)}<span class="n">${esc(p.name)}</span><span class="p">+${pts}${pm>1?' 🚀x'+pm:''}${rain?' 🌧️':''}</span>`;
   const f=$('feed'); f.prepend(el); while(f.children.length>4) f.lastChild.remove();
 }
 function toast(t){ const el=$('toast'); el.textContent=t; el.style.display='block'; clearTimeout(toastT); toastT=setTimeout(()=>el.style.display='none',3500); }
 
 /* ===== DÉROULÉ ===== */
 function startRound(){
-  roundNo++; doubleNow=doubleNext; doubleNext=false; $('x2').style.display=doubleNow?'block':'none'; cur=nextWord(); finders=[]; revealed=new Set(); hintStage=0;
+  roundNo++; bonusNow=bonusNext; bonusNext=false; if(pendingRain){pendingRain=false; rainUntil=performance.now()+20000;} doubleNow=doubleNext; doubleNext=false; $('x2').style.display=doubleNow?'block':'none'; $('bn').style.display=bonusNow?'block':'none'; cur=nextWord(); finders=[]; revealed=new Set(); hintStage=0;
   buildArt(cur); setProgress(0); renderWord(false); renderSegs();
   $('banner').style.display='none'; $('pod').style.display='none'; $('feed').innerHTML='';
   rStart=performance.now(); rEnd=rStart+CFG.roundMax*1000; state='draw';
@@ -283,10 +290,11 @@ function loop(){
   if(state==='draw'){
     const p=Math.min(1,(now-rStart)/(CFG.drawTime*1000)); setProgress(p);
     const L=letterIdx().length;
-    if(p>=0.5&&hintStage<1){hintStage=1;revealTo(Math.ceil(L*0.2));}
-    if(p>=0.8&&hintStage<2){hintStage=2;revealTo(Math.ceil(L*0.4));}
+    if(p>=0.5&&hintStage<1&&!bonusNow){hintStage=1;revealTo(Math.ceil(L*0.2));}
+    if(p>=0.8&&hintStage<2&&!bonusNow){hintStage=2;revealTo(Math.ceil(L*0.4));}
     const frac=Math.max(0,(rEnd-now)/(CFG.roundMax*1000));
     $('tfill').style.width=(frac*100)+'%'; $('tfill').classList.toggle('low',rEnd-now<8000);
+    const rl=rainUntil-now; $('rain').style.display=rl>0?'block':'none'; if(rl>0) $('rain').textContent='🌧️ +5 pts · '+Math.ceil(rl/1000)+'s';
     if(now>=rEnd||finders.length>=CFG.maxFinders) endRound();
   } else if(state==='reveal' && now>=phaseEnd){
     roundNo>=CFG.rounds ? showPodium() : startRound();
@@ -304,10 +312,12 @@ function onChat(id,name,text,pic){
   if(demo){ const d=$('dchat'); d.innerHTML=`<div><b>${esc(name)}</b> : ${esc(text)}</div>`+d.innerHTML; while(d.children.length>3)d.lastChild.remove(); }
   if(state!=='draw'||!id||finders.some(f=>f.id===id)) return;
   if(!isGood(text,cur)) return;
-  const p=getPlayer(id,name,pic), rank=finders.length, pts=(CFG.points[rank]??1)*(doubleNow?2:1);
+  const p=getPlayer(id,name,pic), rank=finders.length, pm=p.mult||1;
+  let pts=(CFG.points[rank]??1)*(doubleNow?2:1)*(bonusNow?2:1)*pm; p.mult=1;
+  const rain=performance.now()<rainUntil; if(rain) pts+=5;
   p.score+=pts; p.total+=pts; finders.push({id,name:p.name});
   if(rank===0) rEnd=Math.min(rEnd,performance.now()+CFG.afterFirst*1000);
-  addFeed(p,rank,pts); renderTop(); beep(rank===0?990:780);
+  addFeed(p,rank,pts,pm,rain); renderTop(); beep(rank===0?990:780);
 }
 function giftValue(coins){ return Math.min(30, Math.max(1, Math.round(Math.sqrt(coins)*2))); }
 function renderGoal(){ $('gfill').style.width=Math.min(100,goalCount/CFG.goal*100)+'%'; $('gtxt').textContent=`🎁 Cadeaux ${Math.min(goalCount,CFG.goal)}/${CFG.goal} → points x2`; }
@@ -320,21 +330,40 @@ function onGift(id,name,gift,count,coinsEach,pic,giftPic){
   if(!id) return;
   count=count||1; const coins=Math.max(1,(coinsEach||1)*count);
   const p=getPlayer(id,name,pic), bonus=giftValue(coins);
+  const mult=coins>=100?3:2; p.mult=Math.max(p.mult||1,mult);
   p.score+=bonus; p.total+=bonus; renderTop();
   let dn=donors.get(id); if(!dn){dn={name:p.name,pic:p.pic,coins:0};donors.set(id,dn);}
   dn.name=p.name; if(p.pic) dn.pic=p.pic; dn.coins+=coins; renderDon();
   goalCount+=count; let reached=false;
   if(goalCount>=CFG.goal){ goalCount=0; doubleNext=true; reached=true; }
   renderGoal();
-  if(state==='draw') revealTo(revealed.size+1);
-  if(giftQ.length<6 || reached) giftQ.push({p,gift,count,bonus,giftPic,reached});
+  if(giftQ.length<6 || reached) giftQ.push({p,gift,count,bonus,giftPic,reached,mult});
   if(!giftBusy) nextGiftAnim();
 }
-function renderLikes(){ $('lfill').style.width=Math.min(100,likeCount/CFG.likes*100)+'%'; $('ltxt').textContent=`❤️ ${likeCount}/${CFG.likes} likes → 1 lettre`; }
+function renderLikes(){ $('lfill').style.width=Math.min(100,likeCount/CFG.likes*100)+'%'; $('ltxt').textContent=`❤️ ${likeCount}/${CFG.likes} likes → bonus`; }
 function onLike(n){
   likeCount+=n||1;
-  while(likeCount>=CFG.likes){ likeCount-=CFG.likes; toast(`❤️ ${CFG.likes} likes ! Une lettre offerte`); if(state==='draw') revealTo(revealed.size+1); beep(990,.2); }
+  while(likeCount>=CFG.likes){ likeCount-=CFG.likes; likeMilestone(); }
   renderLikes();
+}
+function likeMilestone(){
+  likeMiles++; let msg;
+  if(likeMiles%2===1){ if(state==='draw') rainUntil=performance.now()+20000; else pendingRain=true; msg='🌧️ PLUIE DE POINTS : +5 pts par bonne réponse pendant 20 s !'; }
+  else { bonusNext=true; msg='⭐ Prochaine manche BONUS : sans indices ni couleurs, points x2 !'; }
+  const lb=$('lb'); lb.innerHTML=`<div class="a">❤️ ${CFG.likes} LIKES !</div><div class="b">Merci ! ${msg}</div>`;
+  lb.classList.remove('on'); void lb.offsetWidth; lb.classList.add('on'); clearTimeout(lbT); lbT=setTimeout(()=>lb.classList.remove('on'),4500);
+  confetti(); beep(784,.15); setTimeout(()=>beep(988,.15),150); setTimeout(()=>beep(1319,.3),300);
+}
+function confetti(){
+  const C=['#ff2d75','#ffd23f','#4cc3ff','#5df08a','#9b5de5','#ff9f1c'];
+  for(let i=0;i<220;i++) confP.push({x:Math.random()*1080,y:-50-Math.random()*600,vx:(Math.random()-.5)*6,vy:4+Math.random()*7,r:Math.random()*6.28,vr:(Math.random()-.5)*.3,w:12+Math.random()*14,h:8+Math.random()*10,c:C[i%C.length]});
+  if(!confOn){ confOn=true; requestAnimationFrame(confStep); }
+}
+function confStep(){
+  const ctx=$('conf').getContext('2d'); ctx.clearRect(0,0,1080,1920);
+  confP=confP.filter(p=>p.y<1980);
+  for(const p of confP){ p.x+=p.vx; p.y+=p.vy; p.vy+=0.08; p.r+=p.vr; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r); ctx.fillStyle=p.c; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore(); }
+  if(confP.length) requestAnimationFrame(confStep); else confOn=false;
 }
 function nextGiftAnim(){
   const g=giftQ.shift(), el=$('gift');
@@ -343,7 +372,7 @@ function nextGiftAnim(){
   el.innerHTML=(g.giftPic?`<img class="gi" src="${esc(g.giftPic)}">`:`<div class="gi">🎁</div>`)+
     `<div style="display:flex;align-items:center;gap:20px">${avatar(g.p)}<div class="gn">${esc(g.p.name)}</div></div>`+
     `<div class="gs">a envoyé ${g.count>1?g.count+'× ':''}${esc(g.gift||'un cadeau')} • merci !</div>`+
-    `<div class="gp">+${g.bonus} pts</div>`+
+    `<div class="gp">+${g.bonus} pts</div>`+`<div class="gs" style="color:#7df9ff">🚀 x${g.mult} sur ta prochaine bonne réponse !</div>`+
     (g.reached?`<div class="gs" style="color:#ffd23f">🔥 OBJECTIF ATTEINT : prochaine manche points x2 !</div>`:'');
   el.classList.add('on');
   beep(660,.12); setTimeout(()=>beep(880,.12),130); setTimeout(()=>beep(1320,.25),260);
@@ -356,7 +385,7 @@ function connect(){
   try{ ws=new WebSocket(`ws://localhost:${CFG.port}/`); }catch(e){ setTimeout(connect,3000); return; }
   ws.onopen=()=>{
     everConnected=true;
-    if(demo){ demo=false; $('tin').style.display='none'; $('dchat').style.display='none'; players.clear(); donors.clear(); goalCount=0; doubleNext=false; renderGoal(); renderDon(); likeCount=0; renderLikes(); gameNo=0; newGame(); }
+    if(demo){ demo=false; $('tin').style.display='none'; $('dchat').style.display='none'; players.clear(); donors.clear(); goalCount=0; doubleNext=false; renderGoal(); renderDon(); likeCount=0; likeMiles=0; rainUntil=0; pendingRain=false; bonusNext=false; renderLikes(); gameNo=0; newGame(); }
     $('st').className='abs ok'; $('st').textContent='● TikFinity connecté';
     setTimeout(()=>{ if(ws&&ws.readyState===1) $('st').style.display='none'; },5000);
   };
