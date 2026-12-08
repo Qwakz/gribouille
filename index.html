@@ -12,7 +12,7 @@ body.transparent{background:transparent}
   background:radial-gradient(ellipse at 50% 30%,#1c2860 0%,#0b1026 72%)}
 body.transparent #stage{background:transparent}
 .abs{position:absolute}
-#st{top:150px;left:50px;font-size:26px;font-weight:700;padding:6px 16px;border-radius:20px;background:#0008}
+#st{top:1680px;right:40px;font-size:26px;font-weight:700;padding:6px 16px;border-radius:20px;background:#0008}
 #st.ok{color:#5df08a}#st.demo{color:#ffb340}
 #hdr{top:265px;left:50px;right:50px;height:60px;display:flex;align-items:center;gap:22px}
 #hdr .t{font-size:40px;font-weight:900;letter-spacing:5px;color:#a9bbff;white-space:nowrap}
@@ -190,7 +190,7 @@ function avatar(p){ return p.pic ? `<img class="av" src="${esc(p.pic)}" onerror=
 const players = new Map();
 let state='idle', cur=null, rStart=0, rEnd=0, phaseEnd=0, roundNo=0, gameNo=1, finders=[], revealed=new Set(), hintStage=0, bag=[], parts=[], total=0, prog=0;
 let demo=false, everConnected=false, toastT=0;
-let donors=new Map(), goalCount=0, doubleNext=false, doubleNow=false, giftQ=[], giftBusy=false, likeCount=0, likeMiles=0, rainUntil=0, pendingRain=false, bonusNext=false, bonusNow=false, lbT=0, confP=[], confOn=false;
+let donors=new Map(), goalCount=0, doubleNext=false, doubleNow=false, giftQ=[], giftBusy=false, likeCount=0, likeMiles=0, rainUntil=0, pendingRain=false, bonusNext=false, bonusNow=false, lbT=0, confP=[], confOn=false, confI=0;
 
 function fit(){ const s=Math.min(innerWidth/1080, innerHeight/1920); $('stage').style.transform=`scale(${s})`; }
 addEventListener('resize', fit); fit();
@@ -299,7 +299,6 @@ function loop(){
   } else if(state==='reveal' && now>=phaseEnd){
     roundNo>=CFG.rounds ? showPodium() : startRound();
   } else if(state==='podium' && now>=phaseEnd){ newGame(); }
-  requestAnimationFrame(loop);
 }
 
 /* ===== ÉVÉNEMENTS CHAT / CADEAUX ===== */
@@ -357,13 +356,13 @@ function likeMilestone(){
 function confetti(){
   const C=['#ff2d75','#ffd23f','#4cc3ff','#5df08a','#9b5de5','#ff9f1c'];
   for(let i=0;i<220;i++) confP.push({x:Math.random()*1080,y:-50-Math.random()*600,vx:(Math.random()-.5)*6,vy:4+Math.random()*7,r:Math.random()*6.28,vr:(Math.random()-.5)*.3,w:12+Math.random()*14,h:8+Math.random()*10,c:C[i%C.length]});
-  if(!confOn){ confOn=true; requestAnimationFrame(confStep); }
+  if(!confOn){ confOn=true; confI=setInterval(confStep,33); }
 }
 function confStep(){
   const ctx=$('conf').getContext('2d'); ctx.clearRect(0,0,1080,1920);
   confP=confP.filter(p=>p.y<1980);
   for(const p of confP){ p.x+=p.vx; p.y+=p.vy; p.vy+=0.08; p.r+=p.vr; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r); ctx.fillStyle=p.c; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore(); }
-  if(confP.length) requestAnimationFrame(confStep); else confOn=false;
+  if(!confP.length){ confOn=false; clearInterval(confI); }
 }
 function nextGiftAnim(){
   const g=giftQ.shift(), el=$('gift');
@@ -467,8 +466,8 @@ function runGen(){
 startMusic();
 
 /* ===== LANCEMENT ===== */
-renderTop(); renderGoal(); renderDon(); renderLikes(); startRound(); requestAnimationFrame(loop);
-if(Q.get('demo')==='1') startDemo(); else { connect(); if(Q.get('demo')!=='0') setTimeout(()=>{ if(!everConnected) startDemo(); },4000); }
+renderTop(); renderGoal(); renderDon(); renderLikes(); startRound(); setInterval(loop,33);
+if(Q.get('demo')==='1') startDemo(); else connect();
 </script>
 </body>
 </html>
